@@ -1,0 +1,338 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator user role grant",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "role", "createdAt", "updatedAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer contact form submission and IT support enquiry",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "serviceRequired": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "sourcePage": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["new", "in_review", "contacted", "resolved", "archived"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "emailNotificationSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "businessName", "email", "phone", "serviceRequired", "subject", "message", "sourcePage", "status", "notes", "emailNotificationSent", "createdAt", "updatedAt"]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Structured commercial quote request for IT services or AMC",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "companySize": { "type": "string", "maxLength": 80 },
+        "serviceCategory": { "type": "string", "maxLength": 120 },
+        "budgetRange": { "type": "string", "maxLength": 80 },
+        "timeline": { "type": "string", "maxLength": 80 },
+        "requirements": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["pending", "quoted", "approved", "declined"] },
+        "estimatedAmount": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "businessName", "email", "phone", "companySize", "serviceCategory", "budgetRange", "timeline", "requirements", "status", "estimatedAmount", "notes", "createdAt", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Managed IT or technology service catalog entry",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 80 },
+        "shortSummary": { "type": "string", "maxLength": 400 },
+        "overview": { "type": "string", "maxLength": 3000 },
+        "problemsSolved": { "type": "array", "maxLength": 12 },
+        "keyFeatures": { "type": "array", "maxLength": 12 },
+        "businessBenefits": { "type": "array", "maxLength": 12 },
+        "approachSteps": { "type": "array", "maxLength": 8 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "category", "shortSummary", "overview", "problemsSolved", "keyFeatures", "businessBenefits", "approachSteps", "seoTitle", "seoDescription", "featured", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Knowledge Centre article or IT advisory post",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 80 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "maxLength": 15000 },
+        "author": { "type": "string", "maxLength": 100 },
+        "readTime": { "type": "string", "maxLength": 40 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "category", "excerpt", "content", "author", "readTime", "publishedDate", "coverImage", "seoTitle", "seoDescription", "published", "createdAt", "updatedAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "Portfolio implementation case study",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 180 },
+        "clientSector": { "type": "string", "maxLength": 120 },
+        "serviceCategory": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "challenge": { "type": "string", "maxLength": 2000 },
+        "solution": { "type": "string", "maxLength": 2000 },
+        "outcome": { "type": "string", "maxLength": 1000 },
+        "deliverables": { "type": "array", "maxLength": 10 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "clientSector", "serviceCategory", "summary", "challenge", "solution", "outcome", "deliverables", "imageUrl", "featured", "published", "createdAt", "updatedAt"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Editable client testimonial entry",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 160 },
+        "quote": { "type": "string", "maxLength": 1200 },
+        "serviceUsed": { "type": "string", "maxLength": 120 },
+        "published": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientName", "role", "company", "quote", "serviceUsed", "published", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Frequently asked question entry",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "maxLength": 300 },
+        "answer": { "type": "string", "maxLength": 2500 },
+        "category": { "type": "string", "maxLength": 80 },
+        "serviceSlug": { "type": "string", "maxLength": 100 },
+        "published": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "answer", "category", "serviceSlug", "published", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "CRM business customer account",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "maxLength": 160 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "industry": { "type": "string", "maxLength": 100 },
+        "planTier": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "onboarding", "paused", "churned"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "contactName", "email", "phone", "industry", "planTier", "status", "notes", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Commercial invoice and payment transaction record",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "servicePlan": { "type": "string", "maxLength": 120 },
+        "amountInr": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["paid", "pending", "refunded", "failed"] },
+        "transactionDate": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNumber", "customerName", "customerEmail", "servicePlan", "amountInr", "currency", "paymentMethod", "status", "transactionDate", "notes", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Registered media asset metadata",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "url": { "type": "string", "maxLength": 500 },
+        "altText": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "maxLength": 80 },
+        "publicVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "altText", "category", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "SiteContentBlock": {
+      "title": "SiteContentBlock",
+      "description": "Editable website page content override",
+      "type": "object",
+      "properties": {
+        "pageSlug": { "type": "string", "maxLength": 100 },
+        "headline": { "type": "string", "maxLength": 220 },
+        "subheadline": { "type": "string", "maxLength": 600 },
+        "bodyText": { "type": "string", "maxLength": 5000 },
+        "ctaLabel": { "type": "string", "maxLength": 80 },
+        "publicVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pageSlug", "headline", "subheadline", "bodyText", "ctaLabel", "publicVisible", "updatedAt"]
+    },
+    "SeoSetting": {
+      "title": "SeoSetting",
+      "description": "Editable SEO title, description, and OpenGraph override per page",
+      "type": "object",
+      "properties": {
+        "pageSlug": { "type": "string", "maxLength": 100 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "ogTitle": { "type": "string", "maxLength": 160 },
+        "ogDescription": { "type": "string", "maxLength": 320 },
+        "publicVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pageSlug", "seoTitle", "seoDescription", "ogTitle", "ogDescription", "publicVisible", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global business contact, WhatsApp, email, and editable legal metadata",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 220 },
+        "supportEmail": { "type": "string", "maxLength": 200 },
+        "salesEmail": { "type": "string", "maxLength": 200 },
+        "infoEmail": { "type": "string", "maxLength": 200 },
+        "phoneDisplay": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "officeLocation": { "type": "string", "maxLength": 300 },
+        "businessHours": { "type": "string", "maxLength": 120 },
+        "registrationNotice": { "type": "string", "maxLength": 300 },
+        "publicVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "tagline", "supportEmail", "salesEmail", "infoEmail", "phoneDisplay", "whatsappNumber", "officeLocation", "businessHours", "registrationNotice", "publicVisible", "updatedAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Real site traffic and conversion telemetry event",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "maxLength": 180 },
+        "pageTitle": { "type": "string", "maxLength": 180 },
+        "eventType": { "type": "string", "enum": ["page_view", "cta_click", "enquiry_submit", "quote_submit", "whatsapp_click"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["path", "pageTitle", "eventType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator user role records"
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Contact form enquiries submitted by visitors"
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Quote requests submitted by prospective business clients"
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Dynamic IT & technology service catalog"
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Knowledge Centre articles"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "Portfolio case studies"
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Editable client testimonials"
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Frequently asked questions"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Managed customer records"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Payment and invoice transaction records"
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Media library assets"
+    },
+    "/siteContent/{pageId}": {
+      "schema": { "$ref": "#/entities/SiteContentBlock" },
+      "description": "Editable page content overrides"
+    },
+    "/seoSettings/{pageId}": {
+      "schema": { "$ref": "#/entities/SeoSetting" },
+      "description": "Editable SEO metadata per page"
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global website settings"
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Page view and conversion analytics events"
+    }
+  }
+}
