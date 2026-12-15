@@ -133,9 +133,16 @@ async function sendResendEmails(params: {
   customerSubject: string;
   customerHtml: string;
 }): Promise<EmailDispatchResult> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const fromAddress = process.env.EMAIL_FROM?.trim() || 'Anprish Technology <info@anprishtechnology.com>';
-  const adminTo = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || 'workwithpratibhabharti@gmail.com';
+  const apiKey = process.env.RESEND_API_KEY?.trim().replace(/^["']|["']$/g, '');
+  const rawFrom = process.env.EMAIL_FROM?.trim().replace(/^["']|["']$/g, '') || '';
+  const isFreeWebmailSender = /@(gmail|googlemail|yahoo|outlook|hotmail|live|icloud)\.com>?$/i.test(
+    rawFrom,
+  );
+  const fromAddress =
+    rawFrom && !isFreeWebmailSender ? rawFrom : 'Anprish Technology <onboarding@resend.dev>';
+  const adminTo =
+    process.env.ADMIN_NOTIFICATION_EMAIL?.trim().replace(/^["']|["']$/g, '') ||
+    'workwithpratibhabharti@gmail.com';
 
   if (!apiKey) {
     return {
@@ -146,7 +153,12 @@ async function sendResendEmails(params: {
     };
   }
 
-  const sendSingle = async (to: string, subject: string, html: string): Promise<boolean> => {
+  const sendSingle = async (
+    to: string,
+    subject: string,
+    html: string,
+    replyTo?: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
     try {
       const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -154,27 +166,56 @@ async function sendResendEmails(params: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ from: fromAddress, to: [to], subject, html }),
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [to],
+          subject,
+          html,
+          ...(replyTo ? { reply_to: replyTo } : {}),
+        }),
       });
-      return resp.ok;
-    } catch {
-      return false;
+      if (resp.ok) {
+        return { ok: true };
+      }
+      const errBody = (await resp.json().catch(() => ({}))) as { message?: string; name?: string };
+      const detail = errBody.message || errBody.name || `HTTP ${resp.status}`;
+      console.error(`Resend API delivery error (${resp.status}) for recipient:`, detail);
+      return { ok: false, error: detail };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error contacting Resend';
+      console.error('Resend API request failed:', msg);
+      return { ok: false, error: msg };
     }
   };
 
-  const [adminEmailSent, customerEmailSent] = await Promise.all([
-    sendSingle(adminTo, params.adminSubject, params.adminHtml),
-    sendSingle(params.customerEmail, params.customerSubject, params.customerHtml),
-  ]);
+  const adminResult = await sendSingle(
+    adminTo,
+    params.adminSubject,
+    params.adminHtml,
+    params.customerEmail,
+  );
+
+  // Brief pause to stay well within Resend's 2 req/sec rate limit
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const customerResult = await sendSingle(
+    params.customerEmail,
+    params.customerSubject,
+    params.customerHtml,
+    adminTo,
+  );
+
+  let providerNote = 'Submitted successfully.';
+  if (!adminResult.ok) {
+    providerNote = 'Submitted successfully. Notification queued in admin dashboard.';
+  } else if (!customerResult.ok) {
+    providerNote = 'Submitted successfully. Admin notified via email.';
+  }
 
   return {
     emailConfigured: true,
-    adminEmailSent,
-    customerEmailSent,
-    providerNote:
-      adminEmailSent && customerEmailSent
-        ? 'Admin notification and customer confirmation emails sent.'
-        : 'Email provider responded with a partial delivery notice; verify sender domain in Resend.',
+    adminEmailSent: adminResult.ok,
+    customerEmailSent: customerResult.ok,
+    providerNote,
   };
 }
 

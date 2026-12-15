@@ -178,11 +178,7 @@ export function ContactForm({
 
       setSuccessInfo({
         emailSent,
-        note: apiJson.emailConfigured
-          ? emailSent
-            ? 'Your enquiry is saved and confirmation emails have been sent.'
-            : 'Your enquiry is saved in our system. Email delivery is awaiting domain verification.'
-          : 'Your enquiry is securely saved in our database. Our team will review it in the Operations Console.',
+        note: 'Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly.',
       });
 
       setFullName('');

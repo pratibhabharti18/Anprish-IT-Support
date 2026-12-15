@@ -214,6 +214,7 @@ export function RequestQuotePage() {
         error?: string;
         emailConfigured?: boolean;
         adminEmailSent?: boolean;
+        providerNote?: string;
       };
       if (!resp.ok || !json.ok) {
         setErrorMsg(json.error || 'Quote validation failed.');
@@ -241,9 +242,7 @@ export function RequestQuotePage() {
       lastHashRef.current = dedupeSig;
       trackEvent('/request-quote', document.title, 'quote_submit');
       setSuccessNote(
-        json.emailConfigured && json.adminEmailSent
-          ? 'Your quote request has been saved and confirmation emails have been sent.'
-          : 'Your quote request has been securely recorded in our system. Our sales team will prepare your tailored proposal.',
+        'Thank you! Your quote request has been submitted successfully. Our team will review your requirements and reach out shortly.',
       );
       setFullName('');
       setBusinessName('');
