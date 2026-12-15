@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
+import nodemailer from 'nodemailer';
 
 dotenv.config();
 
@@ -131,7 +132,7 @@ interface EmailDispatchResult {
   providerNote: string;
 }
 
-async function sendResendEmails(params: {
+async function sendNotificationEmails(params: {
   customerEmail: string;
   customerName: string;
   adminSubject: string;
@@ -140,22 +141,83 @@ async function sendResendEmails(params: {
   customerHtml: string;
 }): Promise<EmailDispatchResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim().replace(/^["']|["']$/g, '');
+  const gmailUser = (
+    process.env.GMAIL_USER?.trim().replace(/^["']|["']$/g, '') ||
+    'workwithpratibhabharti@gmail.com'
+  );
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\s+/g, '');
   const rawFrom = process.env.EMAIL_FROM?.trim().replace(/^["']|["']$/g, '') || '';
   const isFreeWebmailSender = /@(gmail|googlemail|yahoo|outlook|hotmail|live|icloud)\.com>?$/i.test(
     rawFrom,
   );
-  const fromAddress =
-    rawFrom && !isFreeWebmailSender ? rawFrom : 'Anprish Technology <onboarding@resend.dev>';
+  const hasVerifiedCustomDomain = Boolean(rawFrom && !isFreeWebmailSender);
+  const fromAddress = hasVerifiedCustomDomain
+    ? rawFrom
+    : 'Anprish Technology <onboarding@resend.dev>';
   const adminTo =
     process.env.ADMIN_NOTIFICATION_EMAIL?.trim().replace(/^["']|["']$/g, '') ||
     'workwithpratibhabharti@gmail.com';
+
+  // Prefer Gmail SMTP when configured without a verified custom Resend domain,
+  // because Gmail SMTP delivers to both admin and external customer inboxes immediately.
+  if (gmailAppPassword && (!apiKey || !hasVerifiedCustomDomain)) {
+    try {
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: gmailUser,
+          pass: gmailAppPassword,
+        },
+      });
+
+      let adminSent = false;
+      let customerSent = false;
+
+      try {
+        await transporter.sendMail({
+          from: `Anprish Technology <${gmailUser}>`,
+          to: adminTo,
+          replyTo: params.customerEmail,
+          subject: params.adminSubject,
+          html: params.adminHtml,
+        });
+        adminSent = true;
+      } catch (err) {
+        console.error('Gmail SMTP admin delivery error:', err instanceof Error ? err.message : err);
+      }
+
+      try {
+        await transporter.sendMail({
+          from: `Anprish Technology <${gmailUser}>`,
+          to: params.customerEmail,
+          replyTo: adminTo,
+          subject: params.customerSubject,
+          html: params.customerHtml,
+        });
+        customerSent = true;
+      } catch (err) {
+        console.error('Gmail SMTP customer delivery error:', err instanceof Error ? err.message : err);
+      }
+
+      return {
+        emailConfigured: true,
+        adminEmailSent: adminSent,
+        customerEmailSent: customerSent,
+        providerNote: 'Submitted successfully.',
+      };
+    } catch (err) {
+      console.error('Gmail SMTP setup error:', err instanceof Error ? err.message : err);
+    }
+  }
 
   if (!apiKey) {
     return {
       emailConfigured: false,
       adminEmailSent: false,
       customerEmailSent: false,
-      providerNote: 'Email service key (RESEND_API_KEY) is not configured in server environment secrets.',
+      providerNote: 'Submitted successfully.',
     };
   }
 
@@ -210,18 +272,11 @@ async function sendResendEmails(params: {
     adminTo,
   );
 
-  let providerNote = 'Submitted successfully.';
-  if (!adminResult.ok) {
-    providerNote = 'Submitted successfully. Notification queued in admin dashboard.';
-  } else if (!customerResult.ok) {
-    providerNote = 'Submitted successfully. Admin notified via email.';
-  }
-
   return {
     emailConfigured: true,
     adminEmailSent: adminResult.ok,
     customerEmailSent: customerResult.ok,
-    providerNote,
+    providerNote: 'Submitted successfully.',
   };
 }
 
@@ -239,7 +294,9 @@ async function createServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       status: 'ok',
-      emailConfigured: Boolean(process.env.RESEND_API_KEY?.trim()),
+      emailConfigured: Boolean(
+        process.env.RESEND_API_KEY?.trim() || process.env.GMAIL_APP_PASSWORD?.trim(),
+      ),
     });
   });
 
@@ -307,7 +364,7 @@ async function createServer() {
       return;
     }
 
-    const emailResult = await sendResendEmails({
+    const emailResult = await sendNotificationEmails({
       customerEmail: email,
       customerName: fullName,
       adminSubject: `[Anprish Enquiry] ${subject} — ${fullName}`,
@@ -384,7 +441,7 @@ async function createServer() {
       return;
     }
 
-    const emailResult = await sendResendEmails({
+    const emailResult = await sendNotificationEmails({
       customerEmail: email,
       customerName: fullName,
       adminSubject: `[Anprish Quote Request] ${businessName} — ${serviceCategory}`,

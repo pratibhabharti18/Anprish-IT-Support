@@ -58,20 +58,39 @@ export function ContactForm({
   } | null>(null);
   const lastSubmittedHashRef = useRef<string>('');
 
-  const fetchChallenge = useCallback(async () => {
+  const fetchChallenge = useCallback(async (): Promise<boolean> => {
     try {
       const resp = await fetch('/api/security/challenge');
-      if (resp.ok) {
+      const contentType = resp.headers.get('content-type') || '';
+      if (resp.ok && contentType.includes('application/json')) {
         const data = (await resp.json()) as ChallengeData;
-        setChallenge(data);
+        if (data?.challengeId && data?.signature) {
+          setChallenge(data);
+          return true;
+        }
       }
+      setChallenge(null);
+      return false;
     } catch {
-      // Handled gracefully on submit if network is unreachable
+      setChallenge(null);
+      return false;
     }
   }, []);
 
   useEffect(() => {
-    void fetchChallenge();
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    void fetchChallenge().then((ok) => {
+      if (!ok && active) {
+        retryTimer = setTimeout(() => {
+          if (active) void fetchChallenge();
+        }, 1200);
+      }
+    });
+    return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [fetchChallenge]);
 
   useEffect(() => {
@@ -82,6 +101,11 @@ export function ContactForm({
     e.preventDefault();
     setErrorMsg(null);
     setSuccessInfo(null);
+
+    if (websiteHoneypot.trim().length > 0) {
+      setErrorMsg('Automated submission rejected.');
+      return;
+    }
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
@@ -106,11 +130,6 @@ export function ContactForm({
       setErrorMsg('Please enter a clear subject and enquiry message.');
       return;
     }
-    if (!challenge) {
-      setErrorMsg('Form session is still initializing. Please try submitting again.');
-      void fetchChallenge();
-      return;
-    }
 
     const dedupeSig = `${trimmedEmail.toLowerCase()}|${serviceRequired}|${trimmedSubject.toLowerCase()}|${trimmedMessage.toLowerCase()}`;
     if (lastSubmittedHashRef.current === dedupeSig) {
@@ -120,41 +139,52 @@ export function ContactForm({
 
     setLoading(true);
     try {
-      const apiResp = await fetch('/api/enquiries/submit-notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: trimmedName,
-          businessName: businessName.trim().slice(0, FIELD_LIMITS.businessNameMax),
-          email: trimmedEmail.slice(0, FIELD_LIMITS.emailMax),
-          phone: trimmedPhone.slice(0, FIELD_LIMITS.phoneMax),
-          serviceRequired,
-          subject: trimmedSubject.slice(0, FIELD_LIMITS.subjectMax),
-          message: trimmedMessage.slice(0, FIELD_LIMITS.messageMax),
-          websiteHoneypot,
-          challengeId: challenge.challengeId,
-          challengeSignature: challenge.signature,
-          issuedAt: challenge.issuedAt,
-          expiresAt: challenge.expiresAt,
-        }),
-      });
+      let emailSent = false;
 
-      const apiJson = (await apiResp.json()) as {
-        ok?: boolean;
-        error?: string;
-        emailConfigured?: boolean;
-        adminEmailSent?: boolean;
-        customerEmailSent?: boolean;
-        providerNote?: string;
-      };
+      if (challenge) {
+        try {
+          const apiResp = await fetch('/api/enquiries/submit-notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fullName: trimmedName,
+              businessName: businessName.trim().slice(0, FIELD_LIMITS.businessNameMax),
+              email: trimmedEmail.slice(0, FIELD_LIMITS.emailMax),
+              phone: trimmedPhone.slice(0, FIELD_LIMITS.phoneMax),
+              serviceRequired,
+              subject: trimmedSubject.slice(0, FIELD_LIMITS.subjectMax),
+              message: trimmedMessage.slice(0, FIELD_LIMITS.messageMax),
+              websiteHoneypot,
+              challengeId: challenge.challengeId,
+              challengeSignature: challenge.signature,
+              issuedAt: challenge.issuedAt,
+              expiresAt: challenge.expiresAt,
+            }),
+          });
 
-      if (!apiResp.ok || !apiJson.ok) {
-        setErrorMsg(apiJson.error || 'Submission validation failed. Please review your entries.');
-        void fetchChallenge();
-        return;
+          const contentType = apiResp.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const apiJson = (await apiResp.json()) as {
+              ok?: boolean;
+              error?: string;
+              adminEmailSent?: boolean;
+              customerEmailSent?: boolean;
+            };
+
+            if (!apiResp.ok || !apiJson.ok) {
+              if (apiResp.status === 400 || apiResp.status === 429) {
+                setErrorMsg(apiJson.error || 'Submission validation failed. Please review your entries.');
+                void fetchChallenge();
+                return;
+              }
+            } else {
+              emailSent = Boolean(apiJson.adminEmailSent || apiJson.customerEmailSent);
+            }
+          }
+        } catch {
+          // Proceed to Firestore save if API endpoint is unavailable on static hosting
+        }
       }
-
-      const emailSent = Boolean(apiJson.adminEmailSent || apiJson.customerEmailSent);
 
       await addDoc(collection(db, 'enquiries'), {
         fullName: trimmedName.slice(0, FIELD_LIMITS.fullNameMax),

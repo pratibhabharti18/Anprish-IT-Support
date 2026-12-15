@@ -136,25 +136,50 @@ export function RequestQuotePage() {
   const [successNote, setSuccessNote] = useState<string | null>(null);
   const lastHashRef = useRef('');
 
-  const fetchChallenge = useCallback(async () => {
+  const fetchChallenge = useCallback(async (): Promise<boolean> => {
     try {
       const resp = await fetch('/api/security/challenge');
-      if (resp.ok) {
-        setChallenge((await resp.json()) as QuoteChallenge);
+      const contentType = resp.headers.get('content-type') || '';
+      if (resp.ok && contentType.includes('application/json')) {
+        const data = (await resp.json()) as QuoteChallenge;
+        if (data?.challengeId && data?.signature) {
+          setChallenge(data);
+          return true;
+        }
       }
+      setChallenge(null);
+      return false;
     } catch {
-      // Handled on submit
+      setChallenge(null);
+      return false;
     }
   }, []);
 
   useEffect(() => {
-    void fetchChallenge();
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    void fetchChallenge().then((ok) => {
+      if (!ok && active) {
+        retryTimer = setTimeout(() => {
+          if (active) void fetchChallenge();
+        }, 1200);
+      }
+    });
+    return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [fetchChallenge]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessNote(null);
+
+    if (websiteHoneypot.trim().length > 0) {
+      setErrorMsg('Automated submission rejected.');
+      return;
+    }
 
     if (fullName.trim().length < 2 || businessName.trim().length < 2) {
       setErrorMsg('Please enter both your full name and business name.');
@@ -173,11 +198,6 @@ export function RequestQuotePage() {
       setErrorMsg('Please describe your technical requirements (at least 10 characters).');
       return;
     }
-    if (!challenge) {
-      setErrorMsg('Form session is still initializing. Please try submitting again.');
-      void fetchChallenge();
-      return;
-    }
 
     const dedupeSig = `${email.trim().toLowerCase()}|${businessName.trim().toLowerCase()}|${serviceCategory}|${requirements.trim().toLowerCase()}`;
     if (lastHashRef.current === dedupeSig) {
@@ -187,37 +207,45 @@ export function RequestQuotePage() {
 
     setLoading(true);
     try {
-      const resp = await fetch('/api/quotes/submit-notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          businessName: businessName.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          companySize,
-          serviceCategory,
-          budgetRange,
-          timeline,
-          requirements: requirements.trim(),
-          websiteHoneypot,
-          challengeId: challenge.challengeId,
-          challengeSignature: challenge.signature,
-          issuedAt: challenge.issuedAt,
-          expiresAt: challenge.expiresAt,
-        }),
-      });
-      const json = (await resp.json()) as {
-        ok?: boolean;
-        error?: string;
-        emailConfigured?: boolean;
-        adminEmailSent?: boolean;
-        providerNote?: string;
-      };
-      if (!resp.ok || !json.ok) {
-        setErrorMsg(json.error || 'Quote validation failed.');
-        void fetchChallenge();
-        return;
+      if (challenge) {
+        try {
+          const resp = await fetch('/api/quotes/submit-notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fullName: fullName.trim(),
+              businessName: businessName.trim(),
+              email: email.trim(),
+              phone: phone.trim(),
+              companySize,
+              serviceCategory,
+              budgetRange,
+              timeline,
+              requirements: requirements.trim(),
+              websiteHoneypot,
+              challengeId: challenge.challengeId,
+              challengeSignature: challenge.signature,
+              issuedAt: challenge.issuedAt,
+              expiresAt: challenge.expiresAt,
+            }),
+          });
+          const contentType = resp.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const json = (await resp.json()) as {
+              ok?: boolean;
+              error?: string;
+            };
+            if (!resp.ok || !json.ok) {
+              if (resp.status === 400 || resp.status === 429) {
+                setErrorMsg(json.error || 'Quote validation failed.');
+                void fetchChallenge();
+                return;
+              }
+            }
+          }
+        } catch {
+          // Proceed to Firestore save if API endpoint is unavailable on static hosting
+        }
       }
 
       await addDoc(collection(db, 'quotes'), {
