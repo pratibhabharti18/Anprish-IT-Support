@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { CheckCircle2, AlertCircle, RefreshCw, Send } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { useApp } from '../contexts/AppContext';
 import { FIELD_LIMITS } from '../types/cms';
 
 interface ChallengeData {
   challengeId: string;
-  question: string;
+  issuedAt: number;
   expiresAt: number;
   signature: string;
 }
@@ -48,7 +48,6 @@ export function ContactForm({
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [websiteHoneypot, setWebsiteHoneypot] = useState('');
-  const [challengeAnswer, setChallengeAnswer] = useState('');
   const [challenge, setChallenge] = useState<ChallengeData | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -65,7 +64,6 @@ export function ContactForm({
       if (resp.ok) {
         const data = (await resp.json()) as ChallengeData;
         setChallenge(data);
-        setChallengeAnswer('');
       }
     } catch {
       // Handled gracefully on submit if network is unreachable
@@ -108,8 +106,9 @@ export function ContactForm({
       setErrorMsg('Please enter a clear subject and enquiry message.');
       return;
     }
-    if (!challenge || !challengeAnswer.trim()) {
-      setErrorMsg('Please answer the security verification question.');
+    if (!challenge) {
+      setErrorMsg('Form session is still initializing. Please try submitting again.');
+      void fetchChallenge();
       return;
     }
 
@@ -134,8 +133,8 @@ export function ContactForm({
           message: trimmedMessage.slice(0, FIELD_LIMITS.messageMax),
           websiteHoneypot,
           challengeId: challenge.challengeId,
-          challengeAnswer: challengeAnswer.trim(),
           challengeSignature: challenge.signature,
+          issuedAt: challenge.issuedAt,
           expiresAt: challenge.expiresAt,
         }),
       });
@@ -331,33 +330,6 @@ export function ContactForm({
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell us about your team size, IT environment, or support needs..."
           className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-        />
-      </div>
-
-      {/* Anti-bot verification challenge */}
-      <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-slate-800">
-            {challenge ? challenge.question : 'Loading security check...'}
-          </span>
-          <button
-            type="button"
-            onClick={() => void fetchChallenge()}
-            aria-label="Refresh security challenge"
-            className="p-1.5 text-slate-500 hover:text-blue-600 rounded transition-colors"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-        </div>
-        <input
-          type="text"
-          inputMode="numeric"
-          required
-          aria-label="Security verification answer"
-          value={challengeAnswer}
-          onChange={(e) => setChallengeAnswer(e.target.value)}
-          placeholder="Enter answer"
-          className="w-full sm:w-36 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600"
         />
       </div>
 

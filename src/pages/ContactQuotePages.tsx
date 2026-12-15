@@ -8,7 +8,6 @@ import {
   MapPin,
   MessageCircle,
   Phone,
-  RefreshCw,
   Send,
 } from 'lucide-react';
 import { db } from '../lib/firebase';
@@ -109,7 +108,7 @@ export function ContactPage() {
 
 interface QuoteChallenge {
   challengeId: string;
-  question: string;
+  issuedAt: number;
   expiresAt: number;
   signature: string;
 }
@@ -130,7 +129,6 @@ export function RequestQuotePage() {
   const [timeline, setTimeline] = useState('Within 2 Weeks');
   const [requirements, setRequirements] = useState('');
   const [websiteHoneypot, setWebsiteHoneypot] = useState('');
-  const [challengeAnswer, setChallengeAnswer] = useState('');
   const [challenge, setChallenge] = useState<QuoteChallenge | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -143,7 +141,6 @@ export function RequestQuotePage() {
       const resp = await fetch('/api/security/challenge');
       if (resp.ok) {
         setChallenge((await resp.json()) as QuoteChallenge);
-        setChallengeAnswer('');
       }
     } catch {
       // Handled on submit
@@ -176,8 +173,9 @@ export function RequestQuotePage() {
       setErrorMsg('Please describe your technical requirements (at least 10 characters).');
       return;
     }
-    if (!challenge || !challengeAnswer.trim()) {
-      setErrorMsg('Please answer the security verification question.');
+    if (!challenge) {
+      setErrorMsg('Form session is still initializing. Please try submitting again.');
+      void fetchChallenge();
       return;
     }
 
@@ -204,8 +202,8 @@ export function RequestQuotePage() {
           requirements: requirements.trim(),
           websiteHoneypot,
           challengeId: challenge.challengeId,
-          challengeAnswer: challengeAnswer.trim(),
           challengeSignature: challenge.signature,
+          issuedAt: challenge.issuedAt,
           expiresAt: challenge.expiresAt,
         }),
       });
@@ -450,32 +448,6 @@ export function RequestQuotePage() {
                 onChange={(e) => setRequirements(e.target.value)}
                 placeholder="Describe workstation count, servers, office locations, software deliverables, or SLA priorities..."
                 className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
-
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-slate-800">
-                  {challenge ? challenge.question : 'Loading security check...'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void fetchChallenge()}
-                  aria-label="Refresh security challenge"
-                  className="p-1.5 text-slate-500 hover:text-blue-600 rounded"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-              </div>
-              <input
-                type="text"
-                inputMode="numeric"
-                required
-                aria-label="Security verification answer"
-                value={challengeAnswer}
-                onChange={(e) => setChallengeAnswer(e.target.value)}
-                placeholder="Enter answer"
-                className="w-full sm:w-36 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg font-mono tabular-nums"
               />
             </div>
 

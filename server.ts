@@ -58,24 +58,30 @@ function cleanupMaps() {
   }
 }
 
-function signChallenge(challengeId: string, answer: number, expiresAt: number): string {
+function signFormToken(challengeId: string, issuedAt: number, expiresAt: number): string {
   return crypto
     .createHmac('sha256', CHALLENGE_SECRET)
-    .update(`${challengeId}:${answer}:${expiresAt}`)
+    .update(`${challengeId}:${issuedAt}:${expiresAt}`)
     .digest('hex');
 }
 
-function verifyChallenge(
+function verifyFormToken(
   challengeId: string,
-  userAnswer: string,
+  issuedAt: number,
   expiresAt: number,
   signature: string,
 ): boolean {
-  if (!challengeId || !signature || typeof expiresAt !== 'number') return false;
-  if (Date.now() > expiresAt) return false;
-  const numericAnswer = Number(userAnswer.trim());
-  if (!Number.isInteger(numericAnswer)) return false;
-  const expectedSig = signChallenge(challengeId, numericAnswer, expiresAt);
+  if (
+    !challengeId ||
+    !signature ||
+    !Number.isFinite(issuedAt) ||
+    !Number.isFinite(expiresAt)
+  ) {
+    return false;
+  }
+  const now = Date.now();
+  if (now > expiresAt || now - issuedAt < 1000) return false;
+  const expectedSig = signFormToken(challengeId, issuedAt, expiresAt);
   const sigBuf = Buffer.from(signature, 'utf8');
   const expBuf = Buffer.from(expectedSig, 'utf8');
   if (sigBuf.length !== expBuf.length) return false;
@@ -238,14 +244,13 @@ async function createServer() {
   });
 
   app.get('/api/security/challenge', (_req: Request, res: Response) => {
-    const a = crypto.randomInt(2, 15);
-    const b = crypto.randomInt(2, 15);
     const challengeId = crypto.randomUUID();
-    const expiresAt = Date.now() + 15 * 60 * 1000;
-    const signature = signChallenge(challengeId, a + b, expiresAt);
+    const issuedAt = Date.now();
+    const expiresAt = issuedAt + 30 * 60 * 1000;
+    const signature = signFormToken(challengeId, issuedAt, expiresAt);
     res.json({
       challengeId,
-      question: `Security verification: What is ${a} + ${b}?`,
+      issuedAt,
       expiresAt,
       signature,
     });
@@ -266,12 +271,12 @@ async function createServer() {
     const subject = String(body.subject || '').trim();
     const message = String(body.message || '').trim();
     const challengeId = String(body.challengeId || '');
-    const challengeAnswer = String(body.challengeAnswer || '');
     const challengeSignature = String(body.challengeSignature || '');
+    const issuedAt = Number(body.issuedAt || 0);
     const expiresAt = Number(body.expiresAt || 0);
 
-    if (!verifyChallenge(challengeId, challengeAnswer, expiresAt, challengeSignature)) {
-      res.status(400).json({ error: 'Security verification answer is incorrect or expired. Please try again.' });
+    if (!verifyFormToken(challengeId, issuedAt, expiresAt, challengeSignature)) {
+      res.status(400).json({ error: 'Form session expired or invalid. Please wait a moment and try again.' });
       return;
     }
 
@@ -351,12 +356,12 @@ async function createServer() {
     const timeline = String(body.timeline || '').trim();
     const requirements = String(body.requirements || '').trim();
     const challengeId = String(body.challengeId || '');
-    const challengeAnswer = String(body.challengeAnswer || '');
     const challengeSignature = String(body.challengeSignature || '');
+    const issuedAt = Number(body.issuedAt || 0);
     const expiresAt = Number(body.expiresAt || 0);
 
-    if (!verifyChallenge(challengeId, challengeAnswer, expiresAt, challengeSignature)) {
-      res.status(400).json({ error: 'Security verification answer is incorrect or expired. Please try again.' });
+    if (!verifyFormToken(challengeId, issuedAt, expiresAt, challengeSignature)) {
+      res.status(400).json({ error: 'Form session expired or invalid. Please wait a moment and try again.' });
       return;
     }
 
