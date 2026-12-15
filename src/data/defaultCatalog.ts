@@ -24,7 +24,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   infoEmail: 'workwithpratibhabharti@gmail.com',
   phoneDisplay: '+91 93360 27467',
   whatsappNumber: '919336027467',
-  officeLocation: 'Pan-India Service Delivery · Registered Office Address (Editable in Admin Settings)',
+  officeLocation: '1st Floor, A-13, Near Chowda Mod Main Road, Block A, Sector 22, Noida',
   businessHours: 'Monday – Saturday, 9:00 AM – 7:00 PM IST · Priority SLA for AMC Clients',
   registrationNotice: 'Business Registration & GSTIN: Editable in Admin Website Settings',
   publicVisible: true,

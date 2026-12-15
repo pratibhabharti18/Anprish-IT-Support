@@ -74,7 +74,7 @@ export function ContactPage() {
                 <div className="flex items-start gap-3">
                   <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
                   <div>
-                    <p className="font-semibold text-slate-900">Service Coverage</p>
+                    <p className="font-semibold text-slate-900">Registered Office</p>
                     <p>{siteSettings.officeLocation}</p>
                   </div>
                 </div>
